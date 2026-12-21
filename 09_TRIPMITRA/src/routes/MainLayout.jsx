@@ -1,13 +1,19 @@
+import { Suspense } from "react";
+import { Outlet, useLocation } from "react-router-dom";
 import NavbarComponents from "../components/ui/Navbar";
-import {Outlet} from 'react-router-dom';
+import Loading from "../components/ui/LoadingPage";
 
-const MainLayout =()=>{
-    return(
-        <>
-        <NavbarComponents/>
-        <Outlet/>
-        </>
-    )
-}
+const MainLayout = () => {
+  const { pathname } = useLocation();
+
+  return (
+    <>
+      <NavbarComponents />
+      <Suspense key={pathname} fallback={<Loading />}>
+        <Outlet />
+      </Suspense>
+    </>
+  );
+};
 
 export default MainLayout;

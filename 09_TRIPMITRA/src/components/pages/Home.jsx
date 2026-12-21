@@ -3,7 +3,6 @@ import Carousel from "react-bootstrap/Carousel";
 function CarouselComponent() {
   return (
     <Carousel fade interval={5000}>
-      {/* First Video */}
       <Carousel.Item style={{ height: "95vh", backgroundColor: "#000" }}>
         <video
           autoPlay
@@ -11,8 +10,8 @@ function CarouselComponent() {
           loop
           playsInline
           className="w-100 h-100"
-          poster="https://images.pexels.com/photos/338515/pexels-photo-338515.jpeg"
-          src="https://videos.pexels.com/video-files/3129671/3129671-hd_1920_1080_25fps.mp4"
+          // poster="https://images.pexels.com/photos/338515/pexels-photo-338515.jpeg"
+          src="https://www.pexels.com/download/video/5735794/"
           style={{ objectFit: "cover", opacity: 0.8 }}
         />
 
@@ -34,7 +33,6 @@ function CarouselComponent() {
           playsInline
           className="w-100 h-100"
           poster="https://images.pexels.com/photos/753626/pexels-photo-753626.jpeg"
-          src="https://videos.pexels.com/video-files/856857/856857-hd_1920_1080_30fps.mp4"
           style={{ objectFit: "cover", opacity: 0.8 }}
         />
 
@@ -56,8 +54,7 @@ function CarouselComponent() {
           playsInline
           className="w-100 h-100"
           poster="https://images.pexels.com/photos/417173/pexels-photo-417173.jpeg"
-          src="https://videos.pexels.com/video-files/3130284/3130284-hd_1920_1080_25fps.mp4"
-          style={{ objectFit: "cover", opacity: 0.8 }}
+            style={{ objectFit: "cover", opacity: 0.8 }}
         />
 
         <Carousel.Caption>

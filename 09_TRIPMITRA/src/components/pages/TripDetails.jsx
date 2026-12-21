@@ -5,132 +5,167 @@ import {
   Row,
   Col,
   Card,
-  Image,
   Badge,
   ListGroup,
   Accordion,
   Button,
+  Tabs,
+  Tab,
+  Stack,
 } from "react-bootstrap";
+
+const theme = { ink: "#12343b", accent: "#f2a93b" };
 
 const TripDetails = () => {
   const { id } = useParams();
-
+  const navigate = useNavigate();
   const trip = trips.find((t) => t.id === Number(id));
 
-  const navigate = useNavigate();
+  if (!trip) {
+    return (
+      <Container className="text-center py-5">
+        <h2 className="mb-3">Trip not found</h2>
+        <Button variant="dark" onClick={() => navigate("/trips")}>
+          Explore trips
+        </Button>
+      </Container>
+    );
+  }
+
+  const price = `₹${trip.price.toLocaleString("en-IN")}`;
+
+  const facts = [
+    { label: "Duration", value: trip.duration },
+    { label: "Difficulty", value: trip.difficulty },
+    { label: "Rating", value: `★ ${trip.rating}` },
+    { label: "Best time", value: trip.bestTimeToVisit },
+  ];
+
+  const lists = [
+    { title: "Included", items: trip.inclusions, icon: "✓", color: "text-success" },
+    { title: "Not included", items: trip.exclusions, icon: "✕", color: "text-danger" },
+  ];
 
   return (
-    <>
-      <Container>
-        <Row className="mt-4">
-          <Col>
-            <Card className="shadow-lg rounded-5">
-              <Image
-                src={trip.image}
-                alt={trip.name}
-                className="rounded-5"
-                style={{ height: "500px", objectFit: "cover" }}
-              ></Image>
-            </Card>
-          </Col>
-        </Row>
+    <Container className="py-4">
+      <Button
+        variant="link"
+        className="text-dark text-decoration-none px-0 mb-2"
+        onClick={() => navigate(-1)}
+      >
+        ← Back to trips
+      </Button>
 
-        <Row>
-          <Col lg={8}>
-            <h1 className="mt-3">{trip.name}</h1>
-            <h5 className="text-secondary">{trip.destination}</h5>
+      <Card className="border-0 rounded-4 overflow-hidden shadow">
+        <Card.Img
+          src={trip.image}
+          alt={trip.name}
+          className="rounded-0 object-fit-cover"
+          style={{ height: "55vh", minHeight: 280 }}
+        />
+        <Card.Body
+          className="text-white p-4"
+          style={{ backgroundColor: theme.ink }}
+        >
+          <div className="fw-semibold" style={{ color: theme.accent }}>
+            ✈ {trip.destination}
+          </div>
+          <h1 className="fw-bold mb-4">{trip.name}</h1>
+          <Row className="g-3">
+            {facts.map((fact) => (
+              <Col xs={6} md={3} key={fact.label}>
+                <div className="small opacity-75">{fact.label}</div>
+                <div className="fw-bold">{fact.value}</div>
+              </Col>
+            ))}
+          </Row>
+        </Card.Body>
+      </Card>
 
-            <div className="d-flex gap-2">
-              <Badge>₹{trip.price} </Badge>
-              <Badge bg="secondary">{trip.duration}</Badge>
-              <Badge bg="success">{trip.rating}</Badge>
-              <Badge bg="warning">{trip.difficulty}</Badge>
-            </div>
+      <Row className="g-4 mt-1">
+        <Col lg={8}>
+          <Tabs defaultActiveKey="overview" variant="underline" className="mb-4">
+            <Tab eventKey="overview" title="Overview">
+              <p className="lead">{trip.overview}</p>
+              <Stack direction="horizontal" gap={2} className="flex-wrap">
+                {trip.highlights.map((item) => (
+                  <Badge
+                    key={item}
+                    pill
+                    bg="light"
+                    text="dark"
+                    className="border fs-6 fw-normal py-2 px-3"
+                  >
+                    {item}
+                  </Badge>
+                ))}
+              </Stack>
+            </Tab>
 
-            <Card className="mt-3 p-3 shadow">
-              <h5>Overview</h5>
-              <h6>{trip.overview}</h6>
-            </Card>
-
-            <Card className="mt-3 p-3 shadow">
-              <h5>Highlights</h5>
-
-              <ListGroup variant="flush" className="mt-3">
-                {trip.highlights.map((t) => {
-                  return <ListGroup.Item className="">{t}</ListGroup.Item>;
-                })}
-              </ListGroup>
-            </Card>
-
-            <Card className="mt-3 p-3 shadow">
-              <h5>Itinerary</h5>
-
-              <Accordion flush>
-                {trip.itinerary.map((t, index) => {
-                  return (
-                    <Accordion.Item eventKey={index} key={index}>
-                      <Accordion.Header>
-                        Day-{index + 1} - {t.title}{" "}
-                      </Accordion.Header>
-                      <Accordion.Body>{t.description}</Accordion.Body>
-                    </Accordion.Item>
-                  );
-                })}
+            <Tab eventKey="itinerary" title="Itinerary">
+              <Accordion flush defaultActiveKey={String(trip.itinerary[0]?.day)}>
+                {trip.itinerary.map((step) => (
+                  <Accordion.Item eventKey={String(step.day)} key={step.day}>
+                    <Accordion.Header>
+                      <Badge bg="dark" className="me-3">
+                        Day {step.day}
+                      </Badge>
+                      {step.title}
+                    </Accordion.Header>
+                    <Accordion.Body>{step.description}</Accordion.Body>
+                  </Accordion.Item>
+                ))}
               </Accordion>
-            </Card>
+            </Tab>
 
-            <Row>
-              <Col lg={6}>
-                <Card className="mt-3 p-3 shadow">
-                  <h6>Inclusion</h6>
-                  <ListGroup variant="flush">
-                    {trip.inclusions.map((t) => {
-                      return <ListGroup.Item>✅ {t}</ListGroup.Item>;
-                    })}
-                  </ListGroup>
-                </Card>
-              </Col>
-              <Col lg={6}>
-                <Card className="mt-3 p-3 shadow">
-                  <h6>Exclusions</h6>
-                  <ListGroup variant="flush">
-                    {trip.exclusions.map((t) => {
-                      return <ListGroup.Item> ❌ {t}</ListGroup.Item>;
-                    })}
-                  </ListGroup>
-                </Card>
-              </Col>
-            </Row>
+            <Tab eventKey="included" title="What’s included">
+              <Row className="g-3">
+                {lists.map((list) => (
+                  <Col md={6} key={list.title}>
+                    <Card className="h-100 rounded-4">
+                      <Card.Body>
+                        <Card.Title>{list.title}</Card.Title>
+                        <ListGroup variant="flush">
+                          {list.items.map((item) => (
+                            <ListGroup.Item key={item} className="px-0">
+                              <span className={`${list.color} fw-bold me-2`}>
+                                {list.icon}
+                              </span>
+                              {item}
+                            </ListGroup.Item>
+                          ))}
+                        </ListGroup>
+                      </Card.Body>
+                    </Card>
+                  </Col>
+                ))}
+              </Row>
+            </Tab>
+          </Tabs>
+        </Col>
 
-            <Card className="mt-3 p-3 shadow">
-              <h5>Best time to visit</h5>
-              <h6>{trip.bestTimeToVisit}</h6>
-            </Card>
-
-            <Button
-              className="mt-3 mb-5"
-              variant="outline-secondary"
-              onClick={() => navigate(-1)}
-            >
-              Back to trips
-            </Button>
-          </Col>
-
-          <Col lg={4} className="mt-5">
-            <Card className="mt-2 p-3 shadow sticky-top" style={{ top: "80px" }} >
-              <h3>₹ {trip.price} </h3>
-
-              <h5 className="mb-3">{trip.duration}</h5>
-
+        <Col lg={4}>
+          <Card className="rounded-4 shadow sticky-top" style={{ top: 80 }}>
+            <Card.Body className="p-4">
+              <div className="text-muted small">Price per person</div>
+              <h2 className="fw-bold mb-0">{price}</h2>
+              <div className="text-muted">{trip.duration}</div>
+              <hr style={{ borderTop: `2px dashed ${theme.ink}` }} />
               <div className="d-grid gap-2">
-                <Button variant="outline-success">Book now</Button>
-                <Button variant="outline-secondary">Inquiry now </Button>
+                <Button
+                  size="lg"
+                  className="border-0 fw-bold"
+                  style={{ backgroundColor: theme.accent, color: theme.ink }}
+                >
+                  Book now
+                </Button>
+                <Button variant="outline-dark">Send inquiry</Button>
               </div>
-            </Card>
-          </Col>
-        </Row>
-      </Container>
-    </>
+            </Card.Body>
+          </Card>
+        </Col>
+      </Row>
+    </Container>
   );
 };
 
