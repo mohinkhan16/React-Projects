@@ -3,6 +3,7 @@ import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import MainLayout from "./routes/MainLayout";
 import ErrorPage from "./components/ui/ErrorPage";
 import Loading from "./components/ui/LoadingPage";
+import Booking from "./components/pages/Booking";
 
 const Home = lazy(() => import("./components/pages/Home"));
 const Trips = lazy(() => import("./components/pages/Trip"));
@@ -31,6 +32,10 @@ const router = createBrowserRouter([
         path: "login",
         element: <Login />,
       },
+      {
+        path:"booking/:id",
+        element:<Booking/>
+      }
     ],
   },
 ]);

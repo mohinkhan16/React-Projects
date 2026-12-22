@@ -156,6 +156,7 @@ const TripDetails = () => {
                   size="lg"
                   className="border-0 fw-bold"
                   style={{ backgroundColor: theme.accent, color: theme.ink }}
+                  onClick={()=>navigate(`/booking/${trip.id}`)}
                 >
                   Book now
                 </Button>
