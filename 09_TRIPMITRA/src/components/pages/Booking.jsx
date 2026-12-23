@@ -392,3 +392,186 @@ const Booking = () => {
 };
 
 export default Booking;
+
+
+
+
+// import { useState } from "react";
+// import { useParams } from "react-router-dom";
+// import {
+//   Container,
+//   Row,
+//   Col,
+//   Card,
+//   Form,
+//   Button,
+//   FloatingLabel
+// } from "react-bootstrap";
+
+// import { trips } from "../../data/Trip";
+
+// function Booking() {
+//   const { id } = useParams();
+
+//   const trip = trips.find((item) => item.id === Number(id));
+
+//   const [formData, setFormData] = useState({
+//     name: "",
+//     email: "",
+//     phone: "",
+//     date: "",
+//     description: "",
+//     member: "1"
+//   });
+
+//   // Handle Input Change
+//   const handleChange = (e) => {
+//     setFormData({
+//       ...formData,
+//       [e.target.name]: e.target.value
+//     });
+//   };
+//   const totalPrice = Number(trip?.price || 0) * Number(formData.member);
+
+//   // Handle Form Submit
+//   const handleSubmit = (e) => {
+//     e.preventDefault();
+
+//     const bookingDetails = {
+//       tripName: trip?.name,
+//       destination: trip?.destination,
+//       ...formData
+//     };
+
+//     console.log("Booking Details:", bookingDetails);
+
+//     alert("Booking Submitted Successfully!");
+//   };
+
+//   return (
+//     <Container className="py-5">
+//       <Row className="g-4 align-items-stretch">
+
+//         {/* Image Side */}
+//         <Col md={5}>
+//           <Card className="h-100 shadow">
+//             <Card.Img
+//               src={
+//                 trip?.image
+//               }
+//               style={{
+//                 height: "100%",
+//                 minHeight: "500px",
+//                 objectFit: "cover"
+//               }}
+//             />
+//           </Card>
+//         </Col>
+
+//         {/* Form Side */}
+//         <Col md={7}>
+//           <Card className="shadow p-3 h-100">
+//             <Card.Body>
+//               <h3 className="mb-4">Book Your Trip</h3>
+
+//               <Form onSubmit={handleSubmit}>
+
+//                 <FloatingLabel label="Full Name" className="mb-3">
+//                   <Form.Control
+//                     type="text"
+//                     name="name"
+//                     placeholder="Name"
+//                     value={formData.name}
+//                     onChange={handleChange}
+//                     required
+//                   />
+//                 </FloatingLabel>
+
+//                 <FloatingLabel label="Email Address" className="mb-3">
+//                   <Form.Control
+//                     type="email"
+//                     name="email"
+//                     placeholder="Email"
+//                     value={formData.email}
+//                     onChange={handleChange}
+//                     required
+//                   />
+//                 </FloatingLabel>
+
+//                 <FloatingLabel label="Phone Number" className="mb-3">
+//                   <Form.Control
+//                     type="tel"
+//                     name="phone"
+//                     placeholder="Phone"
+//                     value={formData.phone}
+//                     onChange={handleChange}
+//                     required
+//                   />
+//                 </FloatingLabel>
+
+//                 <FloatingLabel label="Travel Date" className="mb-3">
+//                   <Form.Control
+//                     type="date"
+//                     name="date"
+//                     value={formData.date}
+//                     onChange={handleChange}
+//                     required
+//                   />
+//                 </FloatingLabel>
+
+//                 <FloatingLabel label="Description" className="mb-3">
+//                   <Form.Control
+//                     as="textarea"
+//                     name="description"
+//                     placeholder="Description"
+//                     value={formData.description}
+//                     onChange={handleChange}
+//                     style={{ height: "100px" }}
+//                   />
+//                 </FloatingLabel>
+
+//                 <FloatingLabel
+//                   label="Number of Travellers"
+//                   className="mb-3"
+//                 >
+//                   <Form.Select
+//                     name="member"
+//                     value={formData.member}
+//                     onChange={handleChange}
+//                   >
+//                     {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
+//                       <option key={num} value={num}>
+//                         {num} Person{num > 1 ? "s" : ""}
+//                       </option>
+//                     ))}
+//                   </Form.Select>
+//                 </FloatingLabel>
+//                 <Card className="p-3 mb-3">
+//                   <h5>Booking Summary</h5>
+
+//                   <p>Price Per Person: ₹{trip?.price}</p>
+                  
+//                   <p>Number of Travellers: {formData.member}</p>
+
+//                   <hr />
+
+//                   <h4>
+//                     Total Price: ₹{totalPrice.toLocaleString("en-IN")}
+//                   </h4>
+//                 </Card>
+
+//                 <Button type="submit" className="w-100">
+//                   Confirm Booking
+//                 </Button>
+
+//               </Form>
+//             </Card.Body>
+//           </Card>
+//         </Col>
+
+//       </Row>
+//     </Container>
+//   );
+// }
+
+// export default Booking;
