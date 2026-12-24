@@ -1,3 +1,4 @@
+
 import React, { lazy, Suspense } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 
@@ -11,6 +12,7 @@ const Trips = lazy(() => import("./components/pages/Trip"));
 const TripDetails = lazy(() => import("./components/pages/TripDetails"));
 const Login = lazy(() => import("./components/pages/Login"));
 const Booking = lazy(() => import("./components/pages/Booking"));
+const MyBooking = lazy(() => import("./components/pages/MyBooking"));
 
 const router = createBrowserRouter([
   {
@@ -40,6 +42,10 @@ const router = createBrowserRouter([
           {
             path: "booking/:id",
             element: <Booking />,
+          },
+          {
+            path: "my-bookings",
+            element: <MyBooking />,
           },
         ],
       },

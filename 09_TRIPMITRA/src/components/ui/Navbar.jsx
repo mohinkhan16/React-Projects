@@ -1,3 +1,4 @@
+
 import Container from "react-bootstrap/Container";
 import Nav from "react-bootstrap/Nav";
 import Navbar from "react-bootstrap/Navbar";
@@ -61,30 +62,47 @@ function NavbarComponents() {
               <Nav.Link
                 as={NavLink}
                 to="/trips"
-                className="fw-semibold px-2"
-                style={{ color: "#12343b" }}
+                className="fw-semibold px-3 py-2"
+                style={({ isActive }) => ({
+                  color: isActive ? "#f2a93b" : "#12343b",
+                })}
               >
                 Destinations
               </Nav.Link>
 
               {!loading && (
                 user ? (
-                  <Button
-                    className="rounded-pill px-3 py-2 fw-semibold ms-lg-2 border-0"
-                    onClick={handleLogout}
-                    style={{
-                      backgroundColor: "#12343b",
-                      color: "#ffffff",
-                    }}
-                  >
-                    Logout
-                  </Button>
+                  <>
+                    <Nav.Link
+                      as={NavLink}
+                      to="/my-bookings"
+                      className="fw-semibold px-3 py-2"
+                      style={({ isActive }) => ({
+                        color: isActive ? "#f2a93b" : "#12343b",
+                      })}
+                    >
+                      My Bookings
+                    </Nav.Link>
+
+                    <Button
+                      className="rounded-pill px-3 py-2 fw-semibold ms-lg-2 border-0"
+                      onClick={handleLogout}
+                      style={{
+                        backgroundColor: "#12343b",
+                        color: "#ffffff",
+                      }}
+                    >
+                      Logout
+                    </Button>
+                  </>
                 ) : (
                   <Nav.Link
                     as={NavLink}
                     to="/login"
-                    className="fw-semibold px-2"
-                    style={{ color: "#12343b" }}
+                    className="fw-semibold px-3 py-2"
+                    style={({ isActive }) => ({
+                      color: isActive ? "#f2a93b" : "#12343b",
+                    })}
                   >
                     Login
                   </Nav.Link>

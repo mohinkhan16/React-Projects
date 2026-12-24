@@ -2,6 +2,13 @@
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { trips } from "../../data/Trip";
+import {
+  addDoc,
+  collection,
+  serverTimestamp,
+} from "firebase/firestore";
+
+import { firebaseDB, firebaseAuth } from "../../fireBase/fireBase";
 
 import {
     Container,
@@ -43,20 +50,48 @@ const Booking = () => {
 
     const totalPrice = Number(trip?.price || 0) * Number(formData.members);
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
+const handleSubmit = async (e) => {
+  e.preventDefault();
 
-        const bookingDetails = {
-            tripName: trip.name,
-            destination: trip.destination,
-            ...formData,
-            totalPrice
-        };
+  try {
+    const user = firebaseAuth.currentUser;
 
-        console.log("Booking Details:", bookingDetails);
+    if (!user) {
+      alert("Please login first!");
+      navigate("/login");
+      return;
+    }
 
-        alert("Your booking request has been submitted!");
+    const booking = {
+      userId: user.uid,
+      name: formData.name,
+      email: formData.email,
+      phone: formData.phone,
+      date: formData.date,
+      members: Number(formData.members),
+
+      tripId: trip.id,
+      tripName: trip.name,
+      destination: trip.destination,
+
+      price: Number(trip.price),
+      totalPrice: totalPrice,
+
+      status: "Pending",
+      createdAt: serverTimestamp(),
     };
+
+    await addDoc(collection(firebaseDB, "bookings"), booking);
+
+    alert("Trip booked successfully!");
+
+    navigate("/trips");
+
+  } catch (error) {
+    console.log("Booking Error:", error);
+    alert("Booking failed. Please try again!");
+  }
+};
 
     if (!trip) {
         return (
