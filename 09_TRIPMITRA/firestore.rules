@@ -1,0 +1,217 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Trusted admin verification via Firebase Auth custom claim (preferred)
+    // or protected Firestore role field (users cannot modify their own role).
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.admin == true ||
+        request.auth.token.role == "admin" ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin"
+      );
+    }
+
+    // Public trip catalog; only admins can create, update, or delete
+    match /trips/{tripId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // User profiles: owner can read/create (role forced to "user") and update non-role fields; admin can read all
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) &&
+        request.resource.data.role == "user" &&
+        request.resource.data.uid == userId;
+      allow update: if isOwner(userId) &&
+        request.resource.data.role == resource.data.role;
+      allow delete: if isAdmin();
+    }
+
+    // Bookings:
+    // - Owner can read their own bookings; admin can read all
+    // - Owner can create only Pending/unpaid bookings matching their own uid with positive numbers
+    // - Owner can ONLY update status to "Cancelled" (cannot alter price, totalPrice, paymentStatus, or confirm themselves)
+    // - Admin can update booking status and manage records
+    match /bookings/{bookingId} {
+      allow read: if isOwner(resource.data.userId) || isAdmin();
+
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.status == "Pending" &&
+        request.resource.data.paymentStatus == "unpaid" &&
+        request.resource.data.members is number &&
+        request.resource.data.members >= 1 &&
+        request.resource.data.members <= 10 &&
+        request.resource.data.price is number &&
+        request.resource.data.price > 0 &&
+        request.resource.data.totalPrice == request.resource.data.price * request.resource.data.members;
+
+      allow update: if isAdmin() || (
+        isOwner(resource.data.userId) &&
+        resource.data.status != "Cancelled" &&
+        resource.data.status != "Completed" &&
+        request.resource.data.status == "Cancelled" &&
+        request.resource.data.userId == resource.data.userId &&
+        request.resource.data.price == resource.data.price &&
+        request.resource.data.totalPrice == resource.data.totalPrice &&
+        request.resource.data.paymentStatus == resource.data.paymentStatus &&
+        request.resource.data.tripId == resource.data.tripId
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // Wishlists: strictly private per user
+    match /wishlists/{wishlistId} {
+      allow read, delete: if isOwner(resource.data.userId);
+      allow create, update: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        wishlistId == request.auth.uid + "_" + string(request.resource.data.tripId);
+    }
+
+    // Reviews: publicly readable; only authenticated customers with a Completed booking may create
+    // Deterministic doc ID (uid_bookingId) blocks duplicate reviews per booking
+    match /reviews/{reviewId} {
+      allow read: if true;
+
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.rating is number &&
+        request.resource.data.rating >= 1 &&
+        request.resource.data.rating <= 5 &&
+        request.resource.data.comment is string &&
+        request.resource.data.comment.size() >= 10 &&
+        reviewId == request.auth.uid + "_" + request.resource.data.bookingId &&
+        get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.userId == request.auth.uid &&
+        get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.status == "Completed";
+
+      allow update: if isOwner(resource.data.userId) &&
+        request.resource.data.userId == resource.data.userId &&
+        request.resource.data.bookingId == resource.data.bookingId &&
+        request.resource.data.tripId == resource.data.tripId &&
+        request.resource.data.rating >= 1 &&
+        request.resource.data.rating <= 5;
+
+      allow delete: if isOwner(resource.data.userId) || isAdmin();
+    }
+
+    // Inquiries: anyone may submit; only admin can read/manage
+    match /inquiries/{inquiryId} {
+      allow create: if request.resource.data.name is string &&
+        request.resource.data.email is string &&
+        request.resource.data.message is string &&
+        request.resource.data.message.size() >= 10;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Notifications: private to owner; owner can mark read
+    match /notifications/{notificationId} {
+      allow read: if isOwner(resource.data.userId) || isAdmin();
+      allow create: if isSignedIn() &&
+        (request.resource.data.userId == request.auth.uid || isAdmin());
+      allow update: if isAdmin() || (
+        isOwner(resource.data.userId) &&
+        request.resource.data.userId == resource.data.userId
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Public Traveller Profiles: strictly non-sensitive display info only (no email, phone, or role)
+    match /userProfiles/{userId} {
+      allow read: if true;
+      allow create, update: if isOwner(userId) &&
+        request.resource.data.uid == userId &&
+        !('email' in request.resource.data) &&
+        !('phone' in request.resource.data) &&
+        !('role' in request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Travel Memories: Public community feed!
+    // - Anyone can read published memories (isPublic == true)
+    // - Only authenticated users can publish their own memory
+    // - Only the author (or admin) can edit or delete
+    match /travelMemories/{memoryId} {
+      allow read: if resource.data.isPublic == true || isOwner(resource.data.userId) || isAdmin();
+
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.isPublic == true &&
+        request.resource.data.title is string &&
+        request.resource.data.title.size() >= 2 &&
+        request.resource.data.destination is string &&
+        request.resource.data.destination.size() >= 2 &&
+        request.resource.data.startDate is string &&
+        request.resource.data.description is string &&
+        request.resource.data.description.size() >= 10 &&
+        request.resource.data.photoUrls is list &&
+        request.resource.data.photoUrls.size() <= 10;
+
+      allow update: if isOwner(resource.data.userId) &&
+        request.resource.data.userId == resource.data.userId &&
+        request.resource.data.title is string &&
+        request.resource.data.title.size() >= 2 &&
+        request.resource.data.destination is string &&
+        request.resource.data.destination.size() >= 2 &&
+        request.resource.data.description is string &&
+        request.resource.data.description.size() >= 10 &&
+        request.resource.data.photoUrls is list &&
+        request.resource.data.photoUrls.size() <= 10;
+
+      allow delete: if isOwner(resource.data.userId) || isAdmin();
+    }
+
+    // Memory Likes: public read; deterministic doc ID (memoryId_userId) prevents duplicate likes
+    match /memoryLikes/{likeId} {
+      allow read: if true;
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.memoryId is string &&
+        likeId == request.resource.data.memoryId + "_" + request.auth.uid;
+      allow update: if false;
+      allow delete: if isOwner(resource.data.userId);
+    }
+
+    // Memory Comments: public read; authenticated users create; only owners (or admin) edit/delete
+    match /memoryComments/{commentId} {
+      allow read: if true;
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.memoryId is string &&
+        request.resource.data.text is string &&
+        request.resource.data.text.size() >= 2 &&
+        request.resource.data.text.size() <= 1000;
+      allow update: if isOwner(resource.data.userId) &&
+        request.resource.data.userId == resource.data.userId &&
+        request.resource.data.memoryId == resource.data.memoryId &&
+        request.resource.data.text is string &&
+        request.resource.data.text.size() >= 2 &&
+        request.resource.data.text.size() <= 1000;
+      allow delete: if isOwner(resource.data.userId) || isAdmin();
+    }
+
+    // Newsletter subscriptions: public create with deterministic lowercased email ID; admin read only
+    match /newsletter/{emailId} {
+      allow create: if request.resource.data.email is string &&
+        request.resource.data.email.matches('.*@.*\\..*');
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Verified payment transactions: readable by owner/admin, writable ONLY by trusted backend Admin SDK
+    match /transactions/{txId} {
+      allow read: if isOwner(resource.data.userId) || isAdmin();
+      allow write: if false;
+    }
+  }
+}
